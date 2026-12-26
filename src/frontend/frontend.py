@@ -316,8 +316,16 @@ class AS3KWindow(AS2KWindow):
     def _show_about(self,*_):
         dialog=Gtk.AboutDialog(transient_for=self,modal=True)
         dialog.set_program_name("AS3K-DIAG" if self.workbench else "AS3K Stable")
-        dialog.set_comments("Interfaz GTK de AS2K reutilizada; único núcleo MAME alphasma3k.\n"
-                            "Constructor de ROM y prueba temporal comparten el backend System 3.")
+        dialog.set_version("1.0")
+        dialog.set_comments("An emulator of the AlphaSmart 3000, built on MAME with a GTK window and menus.\n"
+                            "ROMs and firmware are not included and must be supplied by the user.\n"
+                            "AlphaSmart is a trademark of its owner. This project is not affiliated with or "
+                            "endorsed by them.")
+        dialog.set_copyright("Copyright (C) 2026 Samuel Corona")
+        dialog.set_license_type(Gtk.License.GPL_2_0)
+        dialog.set_website("https://samuelcorona.ing")
+        dialog.set_website_label("samuelcorona.ing")
+        dialog.set_authors(["Samuel Corona"])
         dialog.run()
         dialog.destroy()
 
