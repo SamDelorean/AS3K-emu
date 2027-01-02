@@ -14,6 +14,8 @@ import os
 import struct
 import tempfile
 import unittest
+
+os.environ["AS3K_LANG"]="en"
 from src.frontend import backend as b
 
 
@@ -51,7 +53,7 @@ class NativeRecipes(unittest.TestCase):
     def test_real_same_id_variants_rejected_together(self):
         self.assertEqual(self.small.id,self.large.id)
         self.assertNotEqual(self.small.data,self.large.data)
-        with self.assertRaisesRegex(b.FormatError,"duplicado"):
+        with self.assertRaisesRegex(b.FormatError,"Duplicate"):
             self.base.compose([self.small,self.large])
 
     def test_truncation_footer_header_and_entry_rejected(self):
@@ -71,7 +73,7 @@ class NativeRecipes(unittest.TestCase):
     def test_unknown_arena_and_unsupported_base_rejected(self):
         data=bytearray(self.base.data)
         data[b.ARENA_END-1]=0
-        with self.assertRaisesRegex(b.FormatError,"arena"):
+        with self.assertRaisesRegex(b.FormatError,"applet area"):
             b.Base.parse(bytes(data))
         with self.assertRaises(b.FormatError):
             b.Base.parse(self.base.data[:-1])
@@ -85,7 +87,7 @@ class NativeRecipes(unittest.TestCase):
         data=bytearray(self.calc.data)
         struct.pack_into(">I",data,8,self.base.ram_budget)
         heavy=b.Applet.parse(bytes(data))
-        with self.assertRaisesRegex(b.FormatError,"SRAM"):
+        with self.assertRaisesRegex(b.FormatError,"RAM"):
             self.base.compose([heavy])
 
     def test_project_hashes_and_roundtrip(self):
@@ -100,7 +102,7 @@ class NativeRecipes(unittest.TestCase):
             self.assertEqual(path,self.base_path.resolve())
             self.assertEqual([a.data for a in apps],[self.writer.data,self.calc.data])
             source.write_bytes(self.small.data)
-            with self.assertRaisesRegex(b.FormatError,"cambió"):
+            with self.assertRaisesRegex(b.FormatError,"changed"):
                 b.load_project(project)
 
     def test_no_overwrite_original_or_manifest(self):

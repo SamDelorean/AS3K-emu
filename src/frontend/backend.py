@@ -17,6 +17,8 @@ import struct
 import subprocess
 import tempfile
 
+from .i18n import tr
+
 ROOT = Path(__file__).resolve().parents[2]
 FLASH_SIZE = 0x100000
 ARENA_START, ARENA_END = 0x8000, 0xC0000
@@ -55,29 +57,29 @@ class Applet:
     @classmethod
     def parse(cls, data: bytes, origin="applet"):
         if len(data) < 152 or data[:4] != MAGIC:
-            raise FormatError(f"{origin}: cabecera SmartApplet inválida")
+            raise FormatError(f"{origin}: "+tr("invalid SmartApplet header"))
         size, ram, settings, flags = struct.unpack_from(">4I", data, 4)
         app_id, header, files = struct.unpack_from(">HBB", data, 20)
         entry = u32(data, 132)
         if size != len(data) or size & 1:
-            raise FormatError(f"{origin}: tamaño declarado {size} != archivo {len(data)}, o impar")
+            raise FormatError(f"{origin}: "+tr("declared size {size} does not match the file ({actual}), or is odd").format(size=size,actual=len(data)))
         if header != 1 or flags >> 24 != 0xFF:
-            raise FormatError(f"{origin}: versión de cabecera/estado de instalación incompatible")
+            raise FormatError(f"{origin}: "+tr("incompatible header version or install state"))
         if not app_id:
-            raise FormatError(f"{origin}: APPLET_ID 0 está reservado a System")
+            raise FormatError(f"{origin}: "+tr("APPLET_ID 0 is reserved for System"))
         if data[-4:] != FOOTER and data[-6:-2] != FOOTER:
-            raise FormatError(f"{origin}: falta el marcador final CAFEFEED")
+            raise FormatError(f"{origin}: "+tr("missing end marker CAFEFEED"))
         if entry < 148 or entry & 1 or entry >= size - 4:
-            raise FormatError(f"{origin}: entrada relativa fuera de la imagen")
+            raise FormatError(f"{origin}: "+tr("entry point outside the image"))
         if settings and not 148 <= settings < size:
-            raise FormatError(f"{origin}: configuración fuera de la imagen")
+            raise FormatError(f"{origin}: "+tr("settings outside the image"))
         if tuple(struct.unpack_from(">3I", data, 136)) != (0, 1, 2):
-            raise FormatError(f"{origin}: extensión de cabecera no reconocida")
+            raise FormatError(f"{origin}: "+tr("unknown header extension"))
         if flags & 0x100:
-            raise FormatError(f"{origin}: requiere hardware inalámbrico ausente en AS3000")
+            raise FormatError(f"{origin}: "+tr("needs wireless hardware that the AlphaSmart 3000 does not have"))
         name = text(data[24:60])
         if not name.strip():
-            raise FormatError(f"{origin}: nombre vacío")
+            raise FormatError(f"{origin}: "+tr("empty name"))
         version = f"{data[60]}.{data[61]}{text(data[62:63]).strip()}"
         return cls(data, str(origin), name, app_id, ram, files, flags, version, entry)
 
@@ -107,30 +109,30 @@ class Base:
     @classmethod
     def parse(cls, data, origin="base"):
         if len(data) != FLASH_SIZE or data[ARENA_END+6:ARENA_END+14] != b"System 3":
-            raise FormatError(f"{origin}: se necesita una Flash AS3000 System 3 de 1 MiB")
+            raise FormatError(f"{origin}: "+tr("a 1 MiB AlphaSmart 3000 System 3 Flash image is needed"))
         # Resolve the System applet through its native System header, not a magic scan
         # (the same signature also occurs as immediate operands in System code).
         if u32(data, ARENA_END+0x50) != 0x400000 + ARENA_END:
-            raise FormatError(f"{origin}: mapa Flash AS3000 incompatible")
+            raise FormatError(f"{origin}: "+tr("incompatible Flash layout"))
         system = ARENA_END + u32(data, ARENA_END+0x48)
         if not ARENA_END <= system <= FLASH_SIZE - 148 or data[system:system+4] != MAGIC:
-            raise FormatError(f"{origin}: índice nativo System no válido")
+            raise FormatError(f"{origin}: "+tr("invalid System index"))
         if data[system+20:system+24] != b"\0\0\1\0":
-            raise FormatError(f"{origin}: cabecera System no reconocida")
+            raise FormatError(f"{origin}: "+tr("unknown System header"))
         # System reserves its longword-aligned BSS plus one word-sized field.
         system_ram = (u32(data, system+8) + 3) & ~3
         budget = 0x3B800 - system_ram - 4
         if budget < 0:
-            raise FormatError(f"{origin}: SRAM System inválida")
+            raise FormatError(f"{origin}: "+tr("invalid System RAM size"))
         apps, pos = [], ARENA_START
         while pos < ARENA_END and data[pos:pos+4] == MAGIC:
             size = u32(data, pos+4)
             if size < 152 or size & 1 or pos + size > ARENA_END:
-                raise FormatError(f"{origin}: cadena de applets dañada en {pos:#x}")
+                raise FormatError(f"{origin}: "+tr("damaged applet list at {pos:#x}").format(pos=pos))
             apps.append(Applet.parse(data[pos:pos+size], f"{origin}@{pos:#x}"))
             pos += size
         if any(v != 0xFF for v in data[pos:ARENA_END]):
-            raise FormatError(f"{origin}: arena no reconocida; no se borrarán datos desconocidos")
+            raise FormatError(f"{origin}: "+tr("unknown data in the applet area; it will not be erased"))
         base = cls(data, str(origin), tuple(apps), budget)
         base.compose(apps)  # Validate collisions and physical resources also for base inventory.
         return base
@@ -138,19 +140,19 @@ class Base:
     def compose(self, applets):
         apps = tuple(applets)
         if len(apps) > MAX_SLOTS:
-            raise FormatError("System 3 admite 31 applets además de System")
+            raise FormatError(tr("System 3 accepts 31 applets besides System"))
         seen = set()
         for app in apps:
             if app.id in seen:
-                raise FormatError(f"APPLET_ID duplicado: 0x{app.id:04X} ({app.name})")
+                raise FormatError(tr("Duplicate APPLET_ID: 0x{id:04X} ({name})").format(id=app.id,name=app.name))
             seen.add(app.id)
         used = sum(len(a.data) for a in apps)
         ram = sum(a.ram for a in apps)
         file_buffers = 512 * (1 + sum(a.files for a in apps))
         if used > ARENA_END - ARENA_START:
-            raise FormatError(f"No cabe en Flash: {used} bytes")
+            raise FormatError(tr("Does not fit in Flash: {n} bytes").format(n=used))
         if ram + file_buffers >= self.ram_budget:
-            raise FormatError(f"No cabe en SRAM: {ram} BSS + {file_buffers} buffers")
+            raise FormatError(tr("Does not fit in RAM: {ram} + {buffers} bytes of file buffers").format(ram=ram,buffers=file_buffers))
         output = self.data[:ARENA_START] + b"".join(a.data for a in apps)
         output += b"\xff" * (ARENA_END - len(output))
         output += self.data[ARENA_END:]
@@ -189,7 +191,7 @@ def build(base: Base, apps, output):
     target = Path(output).expanduser().absolute()
     sidecar = target.with_name(target.name + ".manifest.json")
     if target.exists() or sidecar.exists():
-        raise FileExistsError(f"Ya existe la salida o su manifiesto: {target}")
+        raise FileExistsError(tr("The output or its manifest already exists: {path}").format(path=target))
     create_file(target, raw)
     try:
         create_file(sidecar, json_bytes(manifest))
@@ -212,7 +214,7 @@ def save_project(path, base_path, apps):
         else:
             source = Path(app.origin).resolve()
             if Applet.read(source).data != app.data:
-                raise FormatError(f"La applet cambió: {source}")
+                raise FormatError(tr("The applet changed: {name}").format(name=source))
             entries.append(dict(path=os.path.relpath(source, p.parent), sha256=sha(app.data)))
     base.compose(apps)
     create_file(p, json_bytes(dict(schema="as3k-selection-v1",
@@ -223,22 +225,22 @@ def load_project(path):
     p = Path(path).expanduser().resolve()
     value = json.loads(p.read_text())
     if value.get("schema") != "as3k-selection-v1":
-        raise FormatError("Versión de proyecto no reconocida")
+        raise FormatError(tr("Unknown project version"))
     base_path = (p.parent / value["base"]).resolve()
     base = Base.read(base_path)
     if sha(base.data) != value["base_sha256"]:
-        raise FormatError("La ROM base cambió desde que se guardó el proyecto")
+        raise FormatError(tr("The base ROM changed since the project was saved"))
     apps = []
     for entry in value["applets"]:
         if "base_slot" in entry:
             index = entry["base_slot"]
             if not isinstance(index, int) or not 0 <= index < len(base.applets):
-                raise FormatError("Índice de applet del proyecto no válido")
+                raise FormatError(tr("Invalid applet index in the project"))
             app = base.applets[index]
         else:
             app = Applet.read(p.parent / entry["path"])
         if sha(app.data) != entry["sha256"]:
-            raise FormatError(f"La applet cambió desde que se guardó el proyecto: {app.name}")
+            raise FormatError(tr("The applet changed since the project was saved: {name}").format(name=app.name))
         apps.append(app)
     base.compose(apps)
     return base_path, base, apps
@@ -247,10 +249,10 @@ def load_project(path):
 def selection(base_path=None, applet_paths=(), project=None, retain_base=False):
     if project:
         if base_path or applet_paths or retain_base:
-            raise FormatError("--project no se combina con --base/--applet/--retain-base")
+            raise FormatError(tr("--project cannot be combined with --base/--applet/--retain-base"))
         return load_project(project)
     if not base_path:
-        raise FormatError("Seleccione una ROM base o un proyecto")
+        raise FormatError(tr("Select a base ROM or a project"))
     p = Path(base_path).expanduser().resolve()
     base = Base.read(p)
     apps = list(base.applets) if retain_base else []
@@ -274,7 +276,7 @@ def runtime_environment():
 def emulator_command(image, state, machine="asma3ksw", rompath=None, headless=False,
                      observer=None, seconds=None):
     if machine not in ("asma3ksb", "asma3ksw"):
-        raise FormatError("Use BOOT asma3ksb o WRITER asma3ksw")
+        raise FormatError(tr("Use asma3ksb or asma3ksw"))
     state = Path(state).absolute()
     state.mkdir(parents=True, exist_ok=True)
     command = [str(ROOT/"alphasma3k"), machine, "-noreadconfig",
@@ -292,7 +294,7 @@ def emulator_command(image, state, machine="asma3ksw", rompath=None, headless=Fa
         command += ["-autoboot_delay","2","-autoboot_script",str(Path(observer).resolve())]
     if seconds is not None:
         if seconds <= 0:
-            raise FormatError("Duración inválida")
+            raise FormatError(tr("Invalid duration"))
         command += ["-seconds_to_run", str(seconds)]
     return command
 
@@ -383,7 +385,7 @@ def persistent_run(image, *, machine="asma3ksw", rompath=None, headless=False,
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise FormatError("Esta ROM ya tiene una sesión abierta") from exc
+            raise FormatError(tr("This ROM already has an open session")) from exc
         # Each launch keeps a unique console, without discarding its NVRAM/config.
         log = state/"emulator.log"
         if log.exists():

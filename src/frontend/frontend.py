@@ -12,6 +12,7 @@ import sys
 import tempfile
 import uuid
 from . import backend as b
+from .i18n import tr
 from .window import EmulatorWindow, Gtk, GLib, GdkPixbuf
 from gi.repository import Gio
 
@@ -65,7 +66,7 @@ class AS3KWindow(EmulatorWindow):
 
     def _set_scale(self,scale):
         if scale not in (1.0, 2.0, 3.0):
-            raise ValueError("Escala LCD no admitida")
+            raise ValueError(tr("Unsupported LCD scale"))
         self.ui_scale=scale
         if hasattr(self.lcd_area,"set_from_pixbuf"):
             self.lcd_area.set_from_pixbuf(self.lcd_pixbuf.scale_simple(
@@ -76,20 +77,20 @@ class AS3KWindow(EmulatorWindow):
     def _build_menu_bar(self):
         bar=super()._build_menu_bar()
         # Add the tools to the base menu bar.
-        root=Gtk.MenuItem(label="Herramientas")
+        root=Gtk.MenuItem(label=tr("Tools"))
         menu=Gtk.Menu()
         root.set_submenu(menu)
         self.tool_items={}
-        for label,kind in [("Constructor de ROM…","builder"),("Probar applet…","test")]:
+        for label,kind in [(tr("ROM builder…"),"builder"),(tr("Test applet…"),"test")]:
             self.tool_items[kind]=self._menu_item(menu,label,lambda _i,k=kind:self.launch_tool(k))
         bar.insert(root,3)
         file_menu=bar.get_children()[0].get_submenu()
         for item in file_menu.get_children():
-            if isinstance(item,Gtk.MenuItem) and item.get_label()=="Abrir DictROM…":
+            if isinstance(item,Gtk.MenuItem) and item.get_label()==tr("Open DictROM…"):
                 item.set_sensitive(False)
-                item.set_tooltip_text("AS3000 integra diccionarios como SmartApplets; no tiene DictROM externa.")
+                item.set_tooltip_text(tr("The AlphaSmart 3000 has its dictionaries as SmartApplets; it has no external DictROM."))
         self.ir_item.set_sensitive(False)
-        self.ir_item.set_tooltip_text("IrDA AS3K permanece OPEN; esta intervención no lo acredita.")
+        self.ir_item.set_tooltip_text(tr("Infrared is not finished in this version."))
         return bar
 
     def _build_payload_menu(self):
@@ -99,7 +100,7 @@ class AS3KWindow(EmulatorWindow):
         for item in menu.get_submenu().get_children():
             if isinstance(item,Gtk.MenuItem) and item.get_label()!="STOCK":
                 item.set_sensitive(False)
-                item.set_tooltip_text("No disponible en esta versión.")
+                item.set_tooltip_text(tr("Not available in this version."))
         return menu
 
     def _update_header(self):
@@ -122,7 +123,7 @@ class AS3KWindow(EmulatorWindow):
             if st.st_mtime_ns!=self.frame_mtime_ns:
                 pixbuf=GdkPixbuf.Pixbuf.new_from_file(str(self.frame_file))
                 if (pixbuf.get_width(),pixbuf.get_height()) != (240,36):
-                    raise ValueError("Tamaño LCD nativo inesperado")
+                    raise ValueError(tr("Unexpected LCD size"))
                 self.lcd_pixbuf=pixbuf
                 self.frame_mtime_ns=st.st_mtime_ns
                 self._set_scale(self.ui_scale)
@@ -145,7 +146,7 @@ class AS3KWindow(EmulatorWindow):
                         for y in range(36) for x in range(240))
 
     def _choose_firmware(self,*_):
-        path=self._choose_file("Abrir ROM AS3K")
+        path=self._choose_file(tr("Open AS3K ROM"))
         if path:
             try:
                 b.Base.read(path)
@@ -159,7 +160,7 @@ class AS3KWindow(EmulatorWindow):
                 self.start_core()
                 self._update_header()
             except (OSError,ValueError) as exc:
-                self._error("No se pudo abrir la ROM",str(exc))
+                self._error(tr("Could not open the ROM"),str(exc))
 
     def _toggle_pc(self,item):
         connected=item.get_active()
@@ -173,9 +174,9 @@ class AS3KWindow(EmulatorWindow):
             try:
                 self.stop_core()
                 self.start_core()
-                self.status.set_text("Impresora serial "+("conectada" if self.printer_connected else "desconectada")+"; sesión reiniciada.")
+                self.status.set_text(tr("Printer connected; session restarted.") if self.printer_connected else tr("Printer disconnected; session restarted."))
             except (OSError,ValueError) as exc:
-                self._error("Puerto serial",str(exc))
+                self._error(tr("Serial port"),str(exc))
 
     def start_core(self):
         if self.core:
@@ -189,7 +190,7 @@ class AS3KWindow(EmulatorWindow):
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:
             lock.close()
-            raise b.FormatError("Esta ROM ya tiene una sesión abierta")
+            raise b.FormatError(tr("This ROM already has an open session"))
         self.lock=lock
         self.state=state
         self.capture_file=state/"nvram"/"send.txt"
@@ -234,7 +235,7 @@ class AS3KWindow(EmulatorWindow):
         if self.lock:
             self.lock.close()
             self.lock=None
-        self.status.set_text("Emulador cerrado; exit "+str(os.waitstatus_to_exitcode(status)))
+        self.status.set_text(tr("Emulator closed; exit code {code}").format(code=os.waitstatus_to_exitcode(status)))
 
     def stop_core(self):
         if not self.core:
@@ -269,7 +270,7 @@ class AS3KWindow(EmulatorWindow):
             proc=subprocess.Popen([sys.executable,str(b.ROOT/"scripts/as3k_print_to_host.py"),str(job)],
                         stdout=stream,stderr=subprocess.STDOUT)
         GLib.child_watch_add(proc.pid,lambda pid,status:self.status.set_text(
-            "CUPS: "+("trabajo enviado" if os.waitstatus_to_exitcode(status)==0 else "error; revise "+str(output))))
+            tr("CUPS: job sent") if os.waitstatus_to_exitcode(status)==0 else tr("CUPS: error; see {path}").format(path=output)))
 
     def tool_command(self,kind):
         exe="as3k-rom-builder" if kind=="builder" else "as3k-applet-test"
@@ -290,7 +291,7 @@ class AS3KWindow(EmulatorWindow):
             else:
                 self.builder_children[pid]=GLib.child_watch_add(pid,self.builder_finished)
         except (OSError,ValueError,GLib.Error) as exc:
-            self._error("No se pudo abrir la herramienta",str(exc))
+            self._error(tr("Could not open the tool"),str(exc))
 
     def builder_finished(self,pid,status):
         GLib.spawn_close_pid(pid)
@@ -304,27 +305,24 @@ class AS3KWindow(EmulatorWindow):
             return
         try:
             self.start_core()
-            self.status.set_text("Prueba cerrada; restaurada la ROM y persistencia originales.")
+            self.status.set_text(tr("Test closed; your ROM and documents are back."))
         except (OSError,ValueError) as exc:
-            self._error("Restaurar sesión",str(exc))
+            self._error(tr("Restore session"),str(exc))
 
     def _show_paths(self,*_):
-        self._error("Rutas AS3K",f"ROM: {self.active_rom}\nEstado: {getattr(self,'state','sin sesión')}\n"
-                    f"Aplicaciones: {b.ROOT/'scripts'}\nLCD nativo PNG: {self.frame_file}")
+        self._error(tr("AS3K folders"),tr("ROM: {rom}\nDocuments and settings: {state}\nPrograms: {programs}").format(
+                        rom=self.active_rom,state=getattr(self,"state","—"),programs=b.ROOT/"scripts"))
 
     def _show_shortcuts(self,*_):
-        self._error("Atajos AS3K","F1–F8: archivos; F9: Print; F10: Spell; F11: Find; F12: Send.\n"
-                    "Teclas virtuales y teclado anfitrión actúan sobre la matriz AS3000.\n"
-                    "Command+Esc: menú de applets (firmware original).")
+        self._error(tr("AS3K shortcuts"),tr("F1–F8: files; F9: Print; F10: Spell; F11: Find; F12: Send.\nCommand+Esc: applet menu of the AlphaSmart."))
 
     def _show_about(self,*_):
         dialog=Gtk.AboutDialog(transient_for=self,modal=True)
         dialog.set_program_name("AS3K-DIAG" if self.workbench else "AS3K Stable")
         dialog.set_version("1.0")
-        dialog.set_comments("An emulator of the AlphaSmart 3000, built on MAME with a GTK window and menus.\n"
-                            "ROMs and firmware are not included and must be supplied by the user.\n"
-                            "AlphaSmart is a trademark of its owner. This project is not affiliated with or "
-                            "endorsed by them.")
+        dialog.set_comments(tr("An emulator of the AlphaSmart 3000, built on MAME with a GTK window and menus.")+"\n"
+                            +tr("ROMs and firmware are not included and must be supplied by the user.")+"\n"
+                            +tr("AlphaSmart is a trademark of its owner. This project is not affiliated with or endorsed by them."))
         dialog.set_copyright("Copyright (C) 2026 Samuel Corona")
         dialog.set_license_type(Gtk.License.GPL_2_0)
         dialog.set_website("https://samuelcorona.ing")
@@ -351,7 +349,7 @@ class AS3KWindow(EmulatorWindow):
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(description="AS3K, emulador de la AlphaSmart 3000")
+    parser=argparse.ArgumentParser(description=tr("AS3K, an emulator of the AlphaSmart 3000"))
     parser.add_argument("--profile",choices=["stable","diag"],default="stable")
     parser.add_argument("--rom",type=Path)
     parser.add_argument("--machine",choices=["asma3ksb","asma3ksw"],default="asma3ksw")

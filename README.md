@@ -43,23 +43,24 @@ Place these files in `~/.config/as3k/roms/`:
 | `ks0066.zip`                   | KS0066 F05 LCD character ROM (`ks0066_f05.bin`) | 4096 bytes inside the zip |
 
 The checksums are in [docs/provenance.md](docs/provenance.md). Another
-System 3 image can be opened from the menu (**Archivo > Abrir ROM...**).
+System 3 image can be opened from the menu (**File > Open ROM...**).
 
 The first start with a new ROM shows the original firmware message about an
 unexpected data change, because the battery-backed memory is still empty.
 
 ## Using the emulator
 
-The menus are in Spanish in version 1.0.
+| Menu     | Items                                                    |
+| -------- | -------------------------------------------------------- |
+| File     | Open ROM, save screenshot, record the LCD to video, quit |
+| Machine  | Reset, PC connected, printer connected                   |
+| View     | LCD scale 100, 200 or 300 %, full screen                 |
+| Tools    | ROM builder, applet test                                 |
+| Settings | Show working folders                                     |
+| Help     | Keyboard shortcuts, about                                |
 
-| Menu                          | Items                                                             |
-| ----------------------------- | ----------------------------------------------------------------- |
-| Archivo (File)                | Open ROM, save screenshot, record the LCD to video, quit          |
-| Máquina (Machine)             | Reset, PC connected, printer connected                            |
-| Ver (View)                    | LCD scale 100, 200 or 300 %, full screen                          |
-| Herramientas (Tools)          | ROM builder, applet test                                          |
-| Configuración (Settings)      | Show working folders                                              |
-| Ayuda (Help)                  | Keyboard shortcuts, about                                         |
+The menus and dialogs are available in English and Spanish. They follow the
+system language; set `AS3K_LANG=en` or `AS3K_LANG=es` to force one.
 
 On the host keyboard, F1 to F8 select the files, F9 is Print, F10 Spell
 Check, F11 Find and F12 Send.
@@ -92,7 +93,7 @@ src/driver/       MAME driver of the AlphaSmart 3000
 src/core/         MAME processor and Flash files changed for this machine
 src/frontend/     GTK window, ROM builder and applet test
 scripts/          Launchers, build, package and install scripts
-tests/            Tests of the ROM builder (they need your own ROM files)
+tests/            Tests (those of the ROM builder need your own ROM files)
 docs/             Installation, build instructions and technical notes
 ```
 

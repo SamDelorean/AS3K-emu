@@ -26,6 +26,8 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402
 
+from .i18n import tr  # noqa: E402
+
 LCD_WIDTH = 240
 LCD_HEIGHT = 36
 LCD_BG = (138, 146, 148)
@@ -197,7 +199,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 row.pack_start(button, False, False, 0)
         root.pack_start(key_scroller, False, False, 0)
 
-        self.status = Gtk.Label(label="Frontend ready; emulator bridge not yet connected")
+        self.status = Gtk.Label(label=tr("Starting…"))
         self.status.set_xalign(0.0)
         self.status.set_margin_start(10)
         self.status.set_margin_end(10)
@@ -210,34 +212,34 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         bar = Gtk.MenuBar()
 
         file_menu = Gtk.Menu()
-        file_root = Gtk.MenuItem(label="Archivo")
+        file_root = Gtk.MenuItem(label=tr("File"))
         file_root.set_submenu(file_menu)
         bar.append(file_root)
-        self._menu_item(file_menu, "Abrir ROM…", self._choose_firmware)
-        self._menu_item(file_menu, "Abrir DictROM…", self._choose_dictrom)
+        self._menu_item(file_menu, tr("Open ROM…"), self._choose_firmware)
+        self._menu_item(file_menu, tr("Open DictROM…"), self._choose_dictrom)
         file_menu.append(Gtk.SeparatorMenuItem())
         if self.workbench:
             file_menu.append(self._build_payload_menu())
             file_menu.append(Gtk.SeparatorMenuItem())
-        self._menu_item(file_menu, "Captura de pantalla…", self._save_screenshot)
-        self.record_start_item = self._menu_item(file_menu, "Iniciar grabación", self._start_recording)
-        self.record_stop_item = self._menu_item(file_menu, "Detener y guardar…", self._stop_recording)
+        self._menu_item(file_menu, tr("Save screenshot…"), self._save_screenshot)
+        self.record_start_item = self._menu_item(file_menu, tr("Start recording"), self._start_recording)
+        self.record_stop_item = self._menu_item(file_menu, tr("Stop and save…"), self._stop_recording)
         self.record_stop_item.set_sensitive(False)
         file_menu.append(Gtk.SeparatorMenuItem())
-        self._menu_item(file_menu, "Salir", lambda *_: self.close())
+        self._menu_item(file_menu, tr("Quit"), lambda *_: self.close())
 
         machine_menu = Gtk.Menu()
-        machine_root = Gtk.MenuItem(label="Máquina")
+        machine_root = Gtk.MenuItem(label=tr("Machine"))
         machine_root.set_submenu(machine_menu)
         bar.append(machine_root)
-        self._menu_item(machine_menu, "Reiniciar AlphaSmart", self._reset_machine)
+        self._menu_item(machine_menu, tr("Reset AlphaSmart"), self._reset_machine)
         machine_menu.append(Gtk.SeparatorMenuItem())
-        self.pc_item = self._check_item(machine_menu, "PC conectado", self._toggle_pc)
-        self.printer_item = self._check_item(machine_menu, "Impresora conectada", self._toggle_printer)
-        self.ir_item = self._check_item(machine_menu, "Infrarrojo activo", self._toggle_ir)
+        self.pc_item = self._check_item(machine_menu, tr("PC connected"), self._toggle_pc)
+        self.printer_item = self._check_item(machine_menu, tr("Printer connected"), self._toggle_printer)
+        self.ir_item = self._check_item(machine_menu, tr("Infrared on"), self._toggle_ir)
 
         view_menu = Gtk.Menu()
-        view_root = Gtk.MenuItem(label="Ver")
+        view_root = Gtk.MenuItem(label=tr("View"))
         view_root.set_submenu(view_menu)
         bar.append(view_root)
         scale_group = None
@@ -251,23 +253,23 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 item.set_active(True)
             view_menu.append(item)
         view_menu.append(Gtk.SeparatorMenuItem())
-        full = Gtk.CheckMenuItem(label="Pantalla completa")
+        full = Gtk.CheckMenuItem(label=tr("Full screen"))
         full.connect("toggled", self._toggle_fullscreen)
         view_menu.append(full)
 
         config_menu = Gtk.Menu()
-        config_root = Gtk.MenuItem(label="Configuración")
+        config_root = Gtk.MenuItem(label=tr("Settings"))
         config_root.set_submenu(config_menu)
         bar.append(config_root)
-        self._menu_item(config_menu, "Mostrar rutas de trabajo", self._show_paths)
+        self._menu_item(config_menu, tr("Show working folders"), self._show_paths)
 
         help_menu = Gtk.Menu()
-        help_root = Gtk.MenuItem(label="Ayuda")
+        help_root = Gtk.MenuItem(label=tr("Help"))
         help_root.set_submenu(help_menu)
         bar.append(help_root)
-        self._menu_item(help_menu, "Atajos de teclado…", self._show_shortcuts)
+        self._menu_item(help_menu, tr("Keyboard shortcuts…"), self._show_shortcuts)
         help_menu.append(Gtk.SeparatorMenuItem())
-        self._menu_item(help_menu, "Acerca de AS3K Emulator", self._show_about)
+        self._menu_item(help_menu, tr("About AS3K Emulator"), self._show_about)
 
         return bar
 
@@ -277,7 +279,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         root.set_submenu(menu)
         group = None
         for label, name in (
-            ("Ninguno / arranque normal", "STOCK"),
+            (tr("None / normal boot"), "STOCK"),
             ("Payload-0", "P0"),
             ("Payload-1", "P1"),
             ("Payload-1b", "P1B"),
@@ -290,7 +292,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 item.set_active(True)
             menu.append(item)
         menu.append(Gtk.SeparatorMenuItem())
-        self._menu_item(menu, "Abrir payload externo…", self._choose_external_payload)
+        self._menu_item(menu, tr("Open external payload…"), self._choose_external_payload)
         return root
 
     @staticmethod
@@ -376,7 +378,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
             self.status.set_text(command)
             return True
         except OSError as exc:
-            self.status.set_text(f"No se pudo enviar al backend: {exc}")
+            self.status.set_text(tr("Could not send to the emulator: {error}").format(error=exc))
             return False
 
     def _poll_events(self) -> bool:
@@ -403,7 +405,8 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         parts = line.split("\t")
         kind = parts[0]
         if kind == "STATUS" and len(parts) >= 2:
-            self.status.set_text(parts[1])
+            text, colon, detail = parts[1].partition(": ")
+            self.status.set_text(tr(text) + colon + detail)
             return
         if kind == "SEND_READY" and len(parts) >= 2:
             path = Path(parts[1])
@@ -411,7 +414,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 data = path.read_bytes()
                 path.unlink(missing_ok=True)
             except OSError as exc:
-                self._error("No se pudo leer la captura Send", str(exc))
+                self._error(tr("Could not read the Send capture"), str(exc))
                 return
             if data:
                 self.send_capture[:] = data
@@ -488,7 +491,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
 
     def finish_ir_transfer(self) -> None:
         mode = self.ir_mode or "TX"
-        self._update_ir_line(f"IR: Transmission complete — {mode} — {self.ir_total} bytes")
+        self._update_ir_line(tr("IR: transmission complete — {mode} — {n} bytes").format(mode=mode,n=self.ir_total))
         self.ir_mode = ""
         self._update_header()
 
@@ -518,7 +521,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         self.ir_enabled = item.get_active()
         self._send_control(f"IR {'ON' if self.ir_enabled else 'OFF'}")
         if self.ir_enabled:
-            self._update_ir_line("IR: Ready")
+            self._update_ir_line(tr("IR: ready"))
         else:
             self.ir_mode = ""
             self.ir_total = 0
@@ -541,18 +544,18 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         return result
 
     def _choose_firmware(self, *_args) -> None:
-        path = self._choose_file("Seleccionar ROM de AlphaSmart 2000")
+        path = self._choose_file(tr("Select ROM"))
         if path:
             self.firmware_path = path
             self._send_control(f"FIRMWARE {path}")
-            self.status.set_text("ROM seleccionada; use Máquina → Reiniciar AlphaSmart")
+            self.status.set_text(tr("ROM selected; use Machine → Reset AlphaSmart"))
 
     def _choose_dictrom(self, *_args) -> None:
-        path = self._choose_file("Seleccionar DictROM")
+        path = self._choose_file(tr("Select DictROM"))
         if path:
             self.dictrom_path = path
             self._send_control(f"DICTROM {path}")
-            self.status.set_text("DictROM seleccionada; use Máquina → Reiniciar AlphaSmart")
+            self.status.set_text(tr("DictROM selected; use Machine → Reset AlphaSmart"))
 
     def _payload_selected(self, item: Gtk.RadioMenuItem, name: str) -> None:
         if not item.get_active():
@@ -563,7 +566,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         self._update_header()
 
     def _choose_external_payload(self, *_args) -> None:
-        path = self._choose_file("Seleccionar payload externo")
+        path = self._choose_file(tr("Select external payload"))
         if path:
             self.payload_name = "EXT"
             self.payload_path = path
@@ -587,16 +590,16 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         return result
 
     def _save_screenshot(self, *_args) -> None:
-        path = self._save_dialog("Guardar captura de pantalla", "as3k-screen.png")
+        path = self._save_dialog(tr("Save screenshot"), "as3k-screen.png")
         if not path:
             return
         if path.suffix.lower() != ".png":
             path = path.with_suffix(".png")
         try:
             self.lcd_pixbuf.savev(str(path), "png", [], [])
-            self.status.set_text(f"Captura guardada: {path}")
+            self.status.set_text(tr("Screenshot saved: {path}").format(path=path))
         except GLib.Error as exc:
-            self._error("No se pudo guardar la captura", str(exc))
+            self._error(tr("Could not save the screenshot"), str(exc))
 
     def _rgb_bytes(self) -> bytes:
         raw = bytes(self.lcd_pixbuf.get_pixels())
@@ -611,7 +614,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
             return
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
-            self._error("FFmpeg no está disponible", "Instale FFmpeg para grabar MP4/H.264.")
+            self._error(tr("FFmpeg is not available"), tr("Install FFmpeg to record MP4/H.264."))
             return
 
         fd, tmp_name = tempfile.mkstemp(prefix="as3k-record-", suffix=".mp4")
@@ -632,7 +635,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 stderr=subprocess.PIPE
             )
         except OSError as exc:
-            self._error("No se pudo iniciar FFmpeg", str(exc))
+            self._error(tr("Could not start FFmpeg"), str(exc))
             self.video_process = None
             self.video_tmp.unlink(missing_ok=True)
             self.video_tmp = None
@@ -643,7 +646,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         self.record_stop_item.set_sensitive(True)
         self.video_timer = GLib.timeout_add(int(1000 / VIDEO_FPS), self._write_video_frame)
         self._update_header()
-        self.status.set_text("Grabación MP4 iniciada")
+        self.status.set_text(tr("MP4 recording started"))
 
     def _write_video_frame(self) -> bool:
         if not self.recording or not self.video_process or not self.video_process.stdin:
@@ -653,7 +656,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
             self.video_process.stdin.flush()
             return True
         except (BrokenPipeError, OSError):
-            self.status.set_text("FFmpeg terminó inesperadamente")
+            self.status.set_text(tr("FFmpeg ended unexpectedly"))
             return False
 
     def _finalize_recording(self) -> bool:
@@ -684,7 +687,7 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 err = b""
                 if proc.stderr:
                     err = proc.stderr.read()[-2000:]
-                self._error("FFmpeg no pudo finalizar el video", err.decode("utf-8", "replace"))
+                self._error(tr("FFmpeg could not finish the video"), err.decode("utf-8", "replace"))
                 return False
         return True
 
@@ -693,19 +696,19 @@ class EmulatorWindow(Gtk.ApplicationWindow):
             return
         if not self._finalize_recording() or not self.video_tmp:
             return
-        path = self._save_dialog("Guardar video", "as3k-lcd.mp4")
+        path = self._save_dialog(tr("Save video"), "as3k-lcd.mp4")
         if not path:
             self.video_tmp.unlink(missing_ok=True)
             self.video_tmp = None
-            self.status.set_text("Grabación descartada")
+            self.status.set_text(tr("Recording discarded"))
             return
         if path.suffix.lower() != ".mp4":
             path = path.with_suffix(".mp4")
         try:
             shutil.move(str(self.video_tmp), str(path))
-            self.status.set_text(f"Video guardado: {path}")
+            self.status.set_text(tr("Video saved: {path}").format(path=path))
         except OSError as exc:
-            self._error("No se pudo guardar el video", str(exc))
+            self._error(tr("Could not save the video"), str(exc))
         finally:
             if self.video_tmp and self.video_tmp.exists():
                 self.video_tmp.unlink(missing_ok=True)
@@ -713,13 +716,13 @@ class EmulatorWindow(Gtk.ApplicationWindow):
 
     def _save_print_capture(self, raw_path: Path) -> None:
         if not raw_path.is_file():
-            self._error("No se pudo leer el trabajo de impresión", str(raw_path))
+            self._error(tr("Could not read the print job"), str(raw_path))
             return
 
-        path = self._save_dialog("Guardar impresión", "alphasmart-print.pdf")
+        path = self._save_dialog(tr("Save print job"), "alphasmart-print.pdf")
         if not path:
             raw_path.unlink(missing_ok=True)
-            self.status.set_text("Impresión descartada")
+            self.status.set_text(tr("Print job discarded"))
             return
         if path.suffix.lower() != ".pdf":
             path = path.with_suffix(".pdf")
@@ -731,40 +734,37 @@ class EmulatorWindow(Gtk.ApplicationWindow):
                 capture_output=True, text=True, timeout=25, check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            self._error("No se pudo convertir la impresión a PDF", str(exc))
+            self._error(tr("Could not convert the print job to PDF"), str(exc))
             return
 
         if result.returncode:
-            detail = (result.stderr or result.stdout or "Conversión CUPS rechazada").strip()
-            self._error("No se pudo convertir la impresión a PDF", detail[-1600:])
-            self.status.set_text(f"PCL conservado para diagnóstico: {raw_path}")
+            detail = (result.stderr or result.stdout or tr("CUPS rejected the conversion")).strip()
+            self._error(tr("Could not convert the print job to PDF"), detail[-1600:])
+            self.status.set_text(tr("Original print data kept in {path}").format(path=raw_path))
             return
 
         raw_path.unlink(missing_ok=True)
-        self.status.set_text(f"PDF guardado: {path}")
+        self.status.set_text(tr("PDF saved: {path}").format(path=path))
 
     def _save_send_capture(self) -> None:
-        path = self._save_dialog("Guardar captura Send", "alphasmart-send.txt")
+        path = self._save_dialog(tr("Save Send capture"), "alphasmart-send.txt")
         if path:
             if path.suffix.lower() != ".txt":
                 path = path.with_suffix(".txt")
             try:
                 path.write_bytes(bytes(self.send_capture))
-                self.status.set_text(f"Send guardado: {path}")
+                self.status.set_text(tr("Send saved: {path}").format(path=path))
             except OSError as exc:
-                self._error("No se pudo guardar Send", str(exc))
+                self._error(tr("Could not save Send"), str(exc))
         self.send_capture.clear()
 
     def _show_paths(self, *_args) -> None:
         message = (
-            f"Control queue:\n{self.control_file}\n\n"
-            f"Event queue:\n{self.event_file}\n\n"
-            f"LCD frame:\n{self.frame_file}\n\n"
-            "Framebuffer esperado: 240×36 bytes, un byte por píxel (0/1)."
+            f"{self.control_file}\n{self.event_file}\n{self.frame_file}"
         )
         dialog = Gtk.MessageDialog(
             transient_for=self, modal=True, message_type=Gtk.MessageType.INFO,
-            buttons=Gtk.ButtonsType.OK, text="Rutas de AS3K Emulator"
+            buttons=Gtk.ButtonsType.OK, text=tr("AS3K Emulator folders")
         )
         dialog.format_secondary_text(message)
         dialog.run()
@@ -786,11 +786,11 @@ class EmulatorWindow(Gtk.ApplicationWindow):
         dialog = Gtk.MessageDialog(
             transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
             buttons=Gtk.ButtonsType.NONE,
-            text="Hay una grabación en curso",
+            text=tr("A recording is in progress"),
         )
-        dialog.add_button("Cancelar salida", Gtk.ResponseType.CANCEL)
-        dialog.add_button("Descartar", Gtk.ResponseType.REJECT)
-        dialog.add_button("Guardar…", Gtk.ResponseType.ACCEPT)
+        dialog.add_button(tr("Do not quit"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(tr("Discard"), Gtk.ResponseType.REJECT)
+        dialog.add_button(tr("Save…"), Gtk.ResponseType.ACCEPT)
         response = dialog.run()
         dialog.destroy()
         if response == Gtk.ResponseType.CANCEL:

@@ -12,6 +12,7 @@ import gi
 gi.require_version("Gtk","3.0")
 from gi.repository import Gtk, GLib
 from . import backend as b
+from .i18n import tr
 
 
 def choose(parent, title, *, save=False, folder=False, name=None):
@@ -30,7 +31,7 @@ def choose(parent, title, *, save=False, folder=False, name=None):
 def error(parent, detail):
     dialog = Gtk.MessageDialog(transient_for=parent, modal=True,
                 message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE,
-                text="No se pudo completar la operación")
+                text=tr("The operation could not be completed"))
     dialog.format_secondary_text(str(detail))
     dialog.run()
     dialog.destroy()
@@ -47,7 +48,7 @@ def guarded(method):
 
 class ToolWindow(Gtk.Window):
     def __init__(self, kind, args):
-        super().__init__(title="Constructor de ROM — AS3K" if kind=="builder" else "Probar applet — AS3K")
+        super().__init__(title=tr("ROM builder — AS3K") if kind=="builder" else tr("Applet test — AS3K"))
         self.kind, self.args = kind, args
         self.base = None
         self.base_path = None
@@ -62,32 +63,32 @@ class ToolWindow(Gtk.Window):
         box.get_style_context().add_class("background")
         self.add(box)
         bar = Gtk.MenuBar()
-        root, menu = Gtk.MenuItem(label="Archivo"), Gtk.Menu()
+        root, menu = Gtk.MenuItem(label=tr("File")), Gtk.Menu()
         root.set_submenu(menu)
         bar.append(root)
-        self.item(menu,"Abrir ROM base…",lambda *_: self.choose_base())
+        self.item(menu,tr("Open base ROM…"),lambda *_: self.choose_base())
         if kind=="builder":
-            self.item(menu,"Abrir proyecto…",self.open_project)
-            self.item(menu,"Guardar proyecto…",self.save_project)
-        self.item(menu,"Salir",lambda *_: self.close())
+            self.item(menu,tr("Open project…"),self.open_project)
+            self.item(menu,tr("Save project…"),self.save_project)
+        self.item(menu,tr("Quit"),lambda *_: self.close())
         box.pack_start(bar,False,False,0)
-        self.base_label = Gtk.Label(label="ROM base: seleccione System 3 / Writer (1 MiB)",xalign=0)
+        self.base_label = Gtk.Label(label=tr("Base ROM: select a System 3 image (1 MiB)"),xalign=0)
         self.base_label.set_ellipsize(3)
         box.pack_start(self.base_label,False,False,0)
         controls = Gtk.Box(spacing=8)
         box.pack_start(controls,False,False,0)
-        self.button(controls,"Abrir ROM base…",lambda *_: self.choose_base())
+        self.button(controls,tr("Open base ROM…"),lambda *_: self.choose_base())
         if kind=="builder":
-            self.button(controls,"Carpeta de applets…",self.choose_catalog)
-            self.button(controls,"Añadir .OS3KApp…",self.choose_applet)
-            self.button(controls,"Seleccionar todas",lambda *_: self.select_all(True))
-            self.button(controls,"Deseleccionar todas",lambda *_: self.select_all(False))
+            self.button(controls,tr("Applet folder…"),self.choose_catalog)
+            self.button(controls,tr("Add .OS3KApp…"),self.choose_applet)
+            self.button(controls,tr("Select all"),lambda *_: self.select_all(True))
+            self.button(controls,tr("Select none"),lambda *_: self.select_all(False))
             self.model = Gtk.ListStore(bool,str,str,str,int,str,int)
             self.tree = Gtk.TreeView(model=self.model)
             toggle = Gtk.CellRendererToggle()
             toggle.connect("toggled",self.toggled)
-            self.tree.append_column(Gtk.TreeViewColumn("Incluir",toggle,active=0))
-            for label,index in [("SmartApplet",1),("APPLET_ID",2),("Versión",3),("Bytes",4),("SHA-256",5)]:
+            self.tree.append_column(Gtk.TreeViewColumn(tr("Include"),toggle,active=0))
+            for label,index in [("SmartApplet",1),("APPLET_ID",2),(tr("Version"),3),("Bytes",4),("SHA-256",5)]:
                 renderer=Gtk.CellRendererText()
                 if index==5:
                     renderer.set_property("ellipsize",3)
@@ -96,27 +97,27 @@ class ToolWindow(Gtk.Window):
             scroll.add(self.tree)
             box.pack_start(scroll,True,True,0)
             order=Gtk.Box(spacing=8)
-            self.button(order,"Subir",lambda *_: self.move(-1))
-            self.button(order,"Bajar",lambda *_: self.move(1))
-            self.button(order,"Guardar proyecto…",self.save_project)
-            self.button(order,"Abrir proyecto…",self.open_project)
+            self.button(order,tr("Up"),lambda *_: self.move(-1))
+            self.button(order,tr("Down"),lambda *_: self.move(1))
+            self.button(order,tr("Save project…"),self.save_project)
+            self.button(order,tr("Open project…"),self.open_project)
             box.pack_start(order,False,False,0)
         else:
-            self.button(controls,"Seleccionar .OS3KApp…",self.choose_applet)
-            self.detail=Gtk.Label(label="Una applet compilada por prueba.",xalign=0)
+            self.button(controls,tr("Select .OS3KApp…"),self.choose_applet)
+            self.detail=Gtk.Label(label=tr("One compiled applet per test."),xalign=0)
             self.detail.set_line_wrap(True)
             box.pack_start(self.detail,True,True,0)
-        self.status=Gtk.Label(label="Los archivos originales se abren en solo lectura.",xalign=0)
+        self.status=Gtk.Label(label=tr("The original files are opened read only."),xalign=0)
         self.status.set_line_wrap(True)
         box.pack_start(self.status,False,False,0)
         bottom=Gtk.Box(spacing=8)
         box.pack_end(bottom,False,False,0)
-        self.action=self.button(bottom,"Construir ROM…" if kind=="builder" else "Iniciar prueba temporal",self.perform)
+        self.action=self.button(bottom,tr("Build ROM…") if kind=="builder" else tr("Start temporary test"),self.perform)
         if kind=="builder":
-            self.open_button=self.button(bottom,"Abrir ROM generada",self.open_output)
+            self.open_button=self.button(bottom,tr("Open the new ROM"),self.open_output)
             self.open_button.set_sensitive(False)
         else:
-            self.stop_button=self.button(bottom,"Cerrar prueba y descartar",self.stop)
+            self.stop_button=self.button(bottom,tr("Close and discard the test"),self.stop)
             self.stop_button.set_sensitive(False)
         if args.base:
             self.set_base(args.base)
@@ -145,16 +146,16 @@ class ToolWindow(Gtk.Window):
     def set_base(self,path):
         base=b.Base.read(path)
         self.base,self.base_path=base,Path(path).resolve()
-        self.base_label.set_text("ROM base: "+self.base_path.name)
+        self.base_label.set_text(tr("Base ROM: ")+self.base_path.name)
         self.base_label.set_tooltip_text(str(self.base_path))
         if self.kind=="builder":
             self.apps=list(base.applets)
             self.refresh([True]*len(self.apps))
-        self.status.set_text("Base validada: "+b.sha(base.data))
+        self.status.set_text(tr("Base checked: ")+b.sha(base.data))
 
     @guarded
     def choose_base(self):
-        path=choose(self,"Abrir ROM base AS3K")
+        path=choose(self,tr("Open AS3K base ROM"))
         if path:
             self.set_base(path)
 
@@ -176,17 +177,17 @@ class ToolWindow(Gtk.Window):
             self.apps=[app]
             self.detail.set_text(f"{app.name} — ID 0x{app.id:04X} — {app.version}\n"
                                  f"{len(app.data)} bytes — SHA-256 {b.sha(app.data)}")
-        self.status.set_text("Applet validada. Revise selección y recursos antes de ejecutar.")
+        self.status.set_text(tr("Applet checked. Review the selection before you run it."))
 
     @guarded
     def choose_applet(self,*_):
-        path=choose(self,"Seleccionar SmartApplet ya compilada")
+        path=choose(self,tr("Select a compiled SmartApplet"))
         if path:
             self.add_applet(path)
 
     @guarded
     def choose_catalog(self,*_):
-        path=choose(self,"Carpeta principal de SmartApplets",folder=True)
+        path=choose(self,tr("SmartApplet folder"),folder=True)
         if path:
             self.load_catalog(path)
 
@@ -202,7 +203,7 @@ class ToolWindow(Gtk.Window):
                     self.model[-1][0]=False
             except (OSError,ValueError) as exc:
                 failures.append(str(exc))
-        self.status.set_text(f"Catálogo: {len(paths)} archivos, {len(failures)} rechazados."
+        self.status.set_text(tr("Folder: {n} files, {bad} rejected.").format(n=len(paths),bad=len(failures))
                              + ("\n"+"\n".join(failures[:3]) if failures else ""))
 
     def toggled(self,_cell,path):
@@ -225,29 +226,29 @@ class ToolWindow(Gtk.Window):
         base_path,base,apps=b.load_project(path)
         self.base_path,self.base=base_path,base
         self.apps=apps
-        self.base_label.set_text("ROM base: "+base_path.name)
+        self.base_label.set_text(tr("Base ROM: ")+base_path.name)
         self.base_label.set_tooltip_text(str(base_path))
         self.refresh([True]*len(apps))
-        self.status.set_text("Proyecto cargado; todas las huellas verificadas.")
+        self.status.set_text(tr("Project loaded; all checksums match."))
 
     @guarded
     def open_project(self,*_):
-        path=choose(self,"Abrir selección de applets")
+        path=choose(self,tr("Open applet selection"))
         if path:
             self.apply_project(path)
 
     @guarded
     def save_project(self,*_):
         if self.base is None:
-            raise b.FormatError("Seleccione primero la ROM base")
-        path=choose(self,"Guardar proyecto de selección",save=True,name="seleccion.as3k.json")
+            raise b.FormatError(tr("Select the base ROM first"))
+        path=choose(self,tr("Save selection project"),save=True,name="seleccion.as3k.json")
         if path:
             b.save_project(path,self.base_path,self.selected())
-            self.status.set_text("Proyecto guardado: "+str(path))
+            self.status.set_text(tr("Project saved: ")+str(path))
 
     def generate(self,path):
         if self.base is None:
-            raise b.FormatError("Seleccione primero la ROM base")
+            raise b.FormatError(tr("Select the base ROM first"))
         apps=self.selected()
         manifest=b.build(self.base,apps,path)
         b.create_file(str(path)+".operation.json",b.json_bytes(dict(
@@ -255,16 +256,16 @@ class ToolWindow(Gtk.Window):
             base=str(self.base_path),applets=[a.origin for a in apps],manifest=manifest)))
         self.output=Path(path)
         self.open_button.set_sensitive(True)
-        self.status.set_text("ROM construida: "+str(path)+"\nSHA-256 "+manifest["rom_sha256"])
+        self.status.set_text(tr("ROM built: ")+str(path)+"\nSHA-256 "+manifest["rom_sha256"])
         return manifest
 
     @guarded
     def perform(self,*_):
         if self.kind=="builder":
             if self.base is None:
-                raise b.FormatError("Seleccione primero la ROM base")
+                raise b.FormatError(tr("Select the base ROM first"))
             self.base.compose(self.selected())
-            path=choose(self,"Guardar nueva ROM Flash",save=True,name="as3k-personal.rom")
+            path=choose(self,tr("Save new Flash ROM"),save=True,name="as3k-personal.rom")
             if path:
                 self.generate(path)
         else:
@@ -272,12 +273,12 @@ class ToolWindow(Gtk.Window):
 
     def start_test(self):
         if self.pid:
-            raise b.FormatError("Cierre primero la prueba actual")
+            raise b.FormatError(tr("Close the current test first"))
         if self.base is None or len(self.apps)!=1:
-            raise b.FormatError("Seleccione ROM base y una applet")
+            raise b.FormatError(tr("Select a base ROM and one applet"))
         self.base.compose(self.apps)
         if b.Base.read(self.base_path).data != self.base.data or b.Applet.read(self.apps[0].origin).data != self.apps[0].data:
-            raise b.FormatError("Un archivo de entrada cambió; vuelva a seleccionarlo")
+            raise b.FormatError(tr("An input file changed; select it again"))
         reports=Path(os.environ.get("XDG_STATE_HOME",str(Path.home()/".local/state")))/"as3k"/"applet-tests"
         reports.mkdir(parents=True,exist_ok=True)
         report=reports/(uuid.uuid4().hex+".json")
@@ -294,7 +295,7 @@ class ToolWindow(Gtk.Window):
         self.watch=GLib.child_watch_add(self.pid,self.finished,report)
         self.action.set_sensitive(False)
         self.stop_button.set_sensitive(True)
-        self.status.set_text("Prueba aislada en ejecución. Al cerrar se descarta ROM y memoria.")
+        self.status.set_text(tr("Isolated test running. Its ROM and memory are discarded when it closes."))
 
     def finished(self,pid,status,report):
         GLib.spawn_close_pid(pid)
@@ -302,8 +303,9 @@ class ToolWindow(Gtk.Window):
         self.action.set_sensitive(True)
         self.stop_button.set_sensitive(False)
         result=json.loads(report.read_text()) if report.exists() else {}
-        self.status.set_text(f"Prueba finalizada: exit {os.waitstatus_to_exitcode(status)}; "
-                             f"temporales eliminados: {result.get('cleaned',False)}.\nEvidencia: {report}")
+        self.status.set_text(tr("Test finished; exit code {code}; temporary files removed: {cleaned}.\nReport: {report}").format(
+                                 code=os.waitstatus_to_exitcode(status),report=report,
+                                 cleaned=tr("yes") if result.get("cleaned") else tr("no")))
 
     def stop(self,*_):
         if self.pid:

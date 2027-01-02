@@ -32,7 +32,7 @@ local function key(name,on)
  if name:match("^F%d+$") or #name==1 then label=name end
  local field=fields[label]
  if field then field:set_value(on and 1 or 0)
- else event("STATUS\tTecla no disponible en AS3000: "..label) end
+ else event("STATUS\tKey not available: "..label) end
 end
 emu.register_periodic(function()
  local now=m.time:as_double()
@@ -62,4 +62,4 @@ emu.register_periodic(function()
   os.rename(frame..".part.png",frame)
  end
 end)
-event("STATUS\tAS3K conectado: LCD nativo, teclado físico y ROM seleccionada")
+event("STATUS\tConnected")
