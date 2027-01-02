@@ -31,14 +31,16 @@ class AS3KWindow(AS2KWindow):
         runtime=Path(self.bridge.name)
         self.settings=Path(os.environ.get("XDG_CONFIG_HOME",str(Path.home()/".config")))/"as3k"/"ui.json"
         settings=json.loads(self.settings.read_text()) if self.settings.exists() else {}
-        self.active_rom=Path(args.rom or settings.get("rom",b.ROOT.parent/"private/roms/as3k/mame_sets/asma3ksw/os3k_min_writer.bin")).resolve()
+        self.active_rom=Path(args.rom or settings.get("rom",b.user_roms()/"asma3ksw/os3k_min_writer.bin")).resolve()
         self.active_machine=args.machine
         for key,file in [("CONTROL","control.queue"),("EVENT","events.queue"),("FRAME","lcd.png")]:
             os.environ["AS2K_UI_"+key+"_FILE"]=str(runtime/file)
         os.environ["AS2K_WORKBENCH"]="1" if args.profile=="diag" else "0"
         super().__init__(app)
         self.set_title("AS3K-DIAG" if self.workbench else "AS3K Stable")
-        self.set_default_size(1000,300)
+        # Start with the 200 % LCD view selected.
+        self._scale_menu_items[2.0].set_active(True)
+        self.set_default_size(760,420)
         self.set_size_request(700,250)
         self.firmware_path=self.active_rom
         self.print_position=0
@@ -62,6 +64,8 @@ class AS3KWindow(AS2KWindow):
         self._set_scale(1.0)
 
     def _set_scale(self,scale):
+        if scale not in (1.0, 2.0, 3.0):
+            raise ValueError("Escala LCD no admitida")
         self.ui_scale=scale
         if hasattr(self.lcd_area,"set_from_pixbuf"):
             self.lcd_area.set_from_pixbuf(self.lcd_pixbuf.scale_simple(
@@ -350,7 +354,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description="Interfaz AS3K basada en AS2K; mismo alphasma3k")
     parser.add_argument("--profile",choices=["stable","diag"],default="stable")
     parser.add_argument("--rom",type=Path)
-    parser.add_argument("--machine",choices=["asma3ksb","asma3ksw"],default="asma3ksb")
+    parser.add_argument("--machine",choices=["asma3ksb","asma3ksw"],default="asma3ksw")
     parser.add_argument("--rompath")
     parser.add_argument("--no-start",action="store_true",help=argparse.SUPPRESS)
     args=parser.parse_args(argv)

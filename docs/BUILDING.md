@@ -1,15 +1,27 @@
-# Building
+# Building from source
 
-AS3K's MAME driver (`src/driver/alphasma3k.cpp`, machine name `alphasma3k` /
-`alphasma3k_diag`) builds against MAME 0.289 sources. Build it as a MAME
-skeleton driver the same way other skeleton drivers in that tree are built,
-then point the front-end scripts in `scripts/` at the resulting `alphasma3k`
-binary via the `AS3K_ROMPATH` environment variable and the frontend's
-`--rom`/`--rompath` options (see `src/frontend/backend.py`).
+AS3K is MAME 0.289 reduced to a single driver. This repository holds every
+file that differs from the official MAME source:
 
-The front end requires GTK3 (PyGObject: `Gtk`, `Gdk`, `GdkPixbuf`, `GLib`)
-and Python 3.
+- `src/driver/` goes to `src/mame/skeleton/`.
+- `src/core/` goes to `src/devices/machine/`: the MC68EZ328 processor with its
+  UART and bootstrap mode, and the Intel 28F008B3 Flash memory.
+- `scripts/prepare_tree.sh` also adds the machines of the driver to `mame.lst`.
 
-ROM files are not provided. The driver expects a System 3 Flash image (see
-`docs/provenance.md`) and the KS0066-family character-generator ROM used by
-the HD44780 LCD controller.
+## Requirements
+
+A C++17 compiler, GNU make, Python 3, git, the SDL2, SDL2_ttf and Fontconfig
+development files, and about 4 GB of free disk space.
+
+## Steps
+
+```sh
+scripts/build.sh ../mame-as3k-build        # JOBS=4 to use four processors
+scripts/package.sh ../mame-as3k-build/alphasma3k arm64 dist
+```
+
+`build.sh` downloads the MAME 0.289 source the first time, copies the AS3K
+files over it, builds `alphasma3k` and validates it. Run it again after a
+change to rebuild only what is needed.
+
+See [INSTALL.md](INSTALL.md) to install the package.

@@ -271,7 +271,7 @@ def runtime_environment():
     return env
 
 
-def emulator_command(image, state, machine="asma3ksb", rompath=None, headless=False,
+def emulator_command(image, state, machine="asma3ksw", rompath=None, headless=False,
                      observer=None, seconds=None):
     if machine not in ("asma3ksb", "asma3ksw"):
         raise FormatError("Use BOOT asma3ksb o WRITER asma3ksw")
@@ -297,11 +297,13 @@ def emulator_command(image, state, machine="asma3ksb", rompath=None, headless=Fa
     return command
 
 
+def user_roms():
+    """Folder where users place their own ROM sets."""
+    return Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home()/".config")))/"as3k"/"roms"
+
+
 def default_rompath():
-    value = os.environ.get("AS3K_ROMPATH")
-    if value:
-        return value
-    return str(ROOT.parent/"private/roms/as3k/mame_sets")+";"+str(ROOT.parent/"private/roms")
+    return os.environ.get("AS3K_ROMPATH") or str(user_roms())
 
 
 def run_process(command, state):
@@ -334,7 +336,7 @@ def run_process(command, state):
             signal.signal(sig, previous)
 
 
-def temporary_test(base: Base, app: Applet, *, machine="asma3ksb", rompath=None,
+def temporary_test(base: Base, app: Applet, *, machine="asma3ksw", rompath=None,
                    headless=False, observer=None, seconds=None, report=None, session_parent=None):
     # Exact one-app image. Never writes an installed profile or its selected-ROM setting.
     raw, manifest = base.compose([app])
@@ -368,7 +370,7 @@ def temporary_test(base: Base, app: Applet, *, machine="asma3ksb", rompath=None,
     return result
 
 
-def persistent_run(image, *, machine="asma3ksb", rompath=None, headless=False,
+def persistent_run(image, *, machine="asma3ksw", rompath=None, headless=False,
                    observer=None, seconds=None, state_root=None):
     p = Path(image).expanduser().resolve()
     base = Base.read(p)

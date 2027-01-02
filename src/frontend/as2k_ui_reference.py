@@ -178,13 +178,23 @@ class AS2KWindow(Gtk.ApplicationWindow):
         key_scroller.set_margin_start(8)
         key_scroller.set_margin_end(8)
         key_scroller.set_margin_bottom(8)
-        keys = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
-        key_scroller.add(keys)
-        for label, command in self._virtual_keys():
-            button = Gtk.Button(label=label)
-            button.set_can_focus(False)
-            button.connect("clicked", self._on_virtual_key, command)
-            keys.pack_start(button, False, False, 0)
+        # Two centered rows of keys with a uniform width.
+        key_rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        key_rows.set_halign(Gtk.Align.CENTER)
+        key_scroller.add(key_rows)
+        self._virtual_key_size_group = Gtk.SizeGroup.new(Gtk.SizeGroupMode.HORIZONTAL)
+        key_commands = self._virtual_keys()
+        for row_keys in (key_commands[:8], key_commands[8:]):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            row.set_halign(Gtk.Align.CENTER)
+            key_rows.pack_start(row, False, False, 0)
+            for label, command in row_keys:
+                button = Gtk.Button(label=label)
+                button.set_size_request(72, 34)
+                self._virtual_key_size_group.add_widget(button)
+                button.set_can_focus(False)
+                button.connect("clicked", self._on_virtual_key, command)
+                row.pack_start(button, False, False, 0)
         root.pack_start(key_scroller, False, False, 0)
 
         self.status = Gtk.Label(label="Frontend ready; emulator bridge not yet connected")
@@ -231,10 +241,12 @@ class AS2KWindow(Gtk.ApplicationWindow):
         view_root.set_submenu(view_menu)
         bar.append(view_root)
         scale_group = None
-        for label, scale in (("100 %", 1.0), ("150 %", 1.5), ("200 %", 2.0)):
+        self._scale_menu_items = {}
+        for label, scale in (("100 %", 1.0), ("200 %", 2.0), ("300 %", 3.0)):
             item = Gtk.RadioMenuItem.new_with_label(scale_group, label)
             scale_group = item.get_group()
             item.connect("toggled", self._on_scale_selected, scale)
+            self._scale_menu_items[scale] = item
             if scale == 1.0:
                 item.set_active(True)
             view_menu.append(item)
@@ -284,7 +296,6 @@ class AS2KWindow(Gtk.ApplicationWindow):
     @staticmethod
     def _virtual_keys():
         return [
-            ("Esc", "KEY ESC"),
             *[(f"F{i}", f"KEY F{i}") for i in range(1, 9)],
             ("Print", "KEY PRINT"), ("Spell", "KEY SPELL"),
             ("Find", "KEY FIND"), ("Clear", "KEY CLEAR"),

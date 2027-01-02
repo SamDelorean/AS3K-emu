@@ -17,7 +17,7 @@ def main(kind, argv=None):
     parser.add_argument("--base", type=Path, help="Flash AS3000 System 3 / Writer, 1 MiB, solo lectura")
     parser.add_argument("--applet", type=Path, action="append", default=[], help=".OS3KApp ya compilada")
     parser.add_argument("--report", type=Path, help="Nuevo JSON de operación con fecha y opciones")
-    parser.add_argument("--machine", choices=["asma3ksb","asma3ksw"], default="asma3ksb")
+    parser.add_argument("--machine", choices=["asma3ksb","asma3ksw"], default="asma3ksw")
     parser.add_argument("--rompath", help="Rutas MAME a los conjuntos originales")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--seconds", type=int, help="Límite de tiempo emulado para ensayos")

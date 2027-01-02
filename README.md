@@ -15,6 +15,8 @@ or endorsed by them.
 
 - `src/driver/` — the MAME driver (`alphasma3k.cpp`) and its companion
   USB-IP include (`as3k_usbip.inc`).
+- `src/core/` — the MAME device files changed for this machine (MC68EZ328
+  processor and Intel 28F008B3 Flash).
 - `src/frontend/` — the GTK3 front end, ROM-builder/applet-test backend and
   CLI/GUI tools, including `as2k_ui_reference.py`: AS3K intentionally shares
   the same window/menu/LCD-presentation shell used by this project's AS2K
@@ -25,6 +27,10 @@ or endorsed by them.
 - `tests/` — backend unit tests.
 - `docs/` — build notes, ROM provenance, and the project's reverse-engineering
   research log.
+
+## Installing
+
+See `docs/INSTALL.md`.
 
 ## Building
 
