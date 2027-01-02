@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""Independent GTK3 applications; AS2K file-dialog and menu conventions."""
+"""ROM builder and applet test windows (GTK3)."""
 from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path

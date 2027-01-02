@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""AS3K Stable/DIAG share the unmodified AS2K GTK shell and one MAME executable."""
+"""Stable and diagnostic AS3K windows, both on one MAME executable."""
 from __future__ import annotations
 import argparse
 import fcntl
@@ -12,11 +12,11 @@ import sys
 import tempfile
 import uuid
 from . import backend as b
-from .as2k_ui_reference import AS2KWindow, Gtk, GLib, GdkPixbuf
+from .window import EmulatorWindow, Gtk, GLib, GdkPixbuf
 from gi.repository import Gio
 
 
-class AS3KWindow(AS2KWindow):
+class AS3KWindow(EmulatorWindow):
     def __init__(self,app,args):
         self.args=args
         self.core=None
@@ -34,8 +34,8 @@ class AS3KWindow(AS2KWindow):
         self.active_rom=Path(args.rom or settings.get("rom",b.user_roms()/"asma3ksw/os3k_min_writer.bin")).resolve()
         self.active_machine=args.machine
         for key,file in [("CONTROL","control.queue"),("EVENT","events.queue"),("FRAME","lcd.png")]:
-            os.environ["AS2K_UI_"+key+"_FILE"]=str(runtime/file)
-        os.environ["AS2K_WORKBENCH"]="1" if args.profile=="diag" else "0"
+            os.environ["AS3K_UI_"+key+"_FILE"]=str(runtime/file)
+        os.environ["AS3K_WORKBENCH"]="1" if args.profile=="diag" else "0"
         super().__init__(app)
         self.set_title("AS3K-DIAG" if self.workbench else "AS3K Stable")
         # Start with the 200 % LCD view selected.
@@ -75,7 +75,7 @@ class AS3KWindow(AS2KWindow):
 
     def _build_menu_bar(self):
         bar=super()._build_menu_bar()
-        # Keep AS2K menu order, entries, screenshots, recording, view and dialogs.
+        # Add the tools to the base menu bar.
         root=Gtk.MenuItem(label="Herramientas")
         menu=Gtk.Menu()
         root.set_submenu(menu)
@@ -93,13 +93,13 @@ class AS3KWindow(AS2KWindow):
         return bar
 
     def _build_payload_menu(self):
-        # The AS2K payload binaries target another CPU. Retain its menu entries but
+        # No payloads exist for this machine. Keep the menu entries but
         # explicitly prevent loading them into the DragonBall via a misleading selector.
         menu=super()._build_payload_menu()
         for item in menu.get_submenu().get_children():
             if isinstance(item,Gtk.MenuItem) and item.get_label()!="STOCK":
                 item.set_sensitive(False)
-                item.set_tooltip_text("Payload AS2K no portable. Bootstrap AS3K: scripts/as3k_bootstrap_test.py.")
+                item.set_tooltip_text("No disponible en esta versión.")
         return menu
 
     def _update_header(self):
@@ -351,7 +351,7 @@ class AS3KWindow(AS2KWindow):
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(description="Interfaz AS3K basada en AS2K; mismo alphasma3k")
+    parser=argparse.ArgumentParser(description="AS3K, emulador de la AlphaSmart 3000")
     parser.add_argument("--profile",choices=["stable","diag"],default="stable")
     parser.add_argument("--rom",type=Path)
     parser.add_argument("--machine",choices=["asma3ksb","asma3ksw"],default="asma3ksw")

@@ -2,8 +2,7 @@
 # license:BSD-3-Clause
 """AlphaSmart 3000: observed original PCL text -> CUPS AlphaSmart_PDF.
 
-Adapted from the proven AS2K as3k_print_to_host.py receiver. AS3K uses
-PC-850 symbol set ESC(12U; this minimal adapter accepts its ASCII subset.
+The AlphaSmart 3000 uses the PC-850 symbol set ESC(12U; this minimal adapter accepts its ASCII subset.
 All printable text comes exclusively from the captured printer wire bytes.
 
 No PDF export or printer-specific driver. Unsupported/incomplete printer

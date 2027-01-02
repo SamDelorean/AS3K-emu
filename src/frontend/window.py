@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""AS2K Emulator GTK3 front-end shell.
+"""GTK3 window of the AS3K emulator.
 
 This module intentionally keeps hardware semantics in the emulator core.
 It provides the stable application identity, menus, LCD presentation,
 virtual special keys, capture helpers, and the workbench-only payload selector.
 The core bridge is intentionally narrow: commands and events use small
 append-only runtime queue files, and the LCD is mirrored from an 8-bit 240x36
-frame file.  Paths are supplied through AS2K_UI_CONTROL_FILE,
-AS2K_UI_EVENT_FILE and AS2K_UI_FRAME_FILE.
+frame file.  Paths are supplied through AS3K_UI_CONTROL_FILE,
+AS3K_UI_EVENT_FILE and AS3K_UI_FRAME_FILE.
 """
 from __future__ import annotations
 
@@ -38,14 +38,14 @@ IR_VISIBLE_BYTES = 64
 def xdg_runtime_dir() -> Path:
     value = os.environ.get("XDG_RUNTIME_DIR")
     if value:
-        return Path(value) / "as2k"
-    return Path(tempfile.gettempdir()) / f"as2k-{os.getuid()}"
+        return Path(value) / "as3k"
+    return Path(tempfile.gettempdir()) / f"as3k-{os.getuid()}"
 
 
-class AS2KWindow(Gtk.ApplicationWindow):
+class EmulatorWindow(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application) -> None:
         super().__init__(application=app)
-        self.set_title("AS2K Emulator")
+        self.set_title("AS3K Emulator")
         self.set_border_width(0)
         self.connect("delete-event", self._on_delete_event)
         self.connect("key-press-event", self._on_host_key_press)
@@ -55,7 +55,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
         self.printer_connected = False
         self.ir_enabled = False
         self.recording = False
-        self.workbench = os.environ.get("AS2K_WORKBENCH", "0") == "1"
+        self.workbench = os.environ.get("AS3K_WORKBENCH", "0") == "1"
         self.payload_name = "STOCK"
         self.payload_path: Optional[Path] = None
         self.firmware_path: Optional[Path] = None
@@ -67,9 +67,9 @@ class AS2KWindow(Gtk.ApplicationWindow):
 
         runtime = xdg_runtime_dir()
         runtime.mkdir(parents=True, exist_ok=True)
-        self.control_file = Path(os.environ.get("AS2K_UI_CONTROL_FILE", runtime / "control.queue"))
-        self.event_file = Path(os.environ.get("AS2K_UI_EVENT_FILE", runtime / "events.queue"))
-        self.frame_file = Path(os.environ.get("AS2K_UI_FRAME_FILE", runtime / "lcd.bin"))
+        self.control_file = Path(os.environ.get("AS3K_UI_CONTROL_FILE", runtime / "control.queue"))
+        self.event_file = Path(os.environ.get("AS3K_UI_EVENT_FILE", runtime / "events.queue"))
+        self.frame_file = Path(os.environ.get("AS3K_UI_FRAME_FILE", runtime / "lcd.bin"))
         self.frame_mtime_ns = -1
         self.event_offset = 0
         self.control_file.write_text("", encoding="utf-8")
@@ -267,7 +267,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
         bar.append(help_root)
         self._menu_item(help_menu, "Atajos de teclado…", self._show_shortcuts)
         help_menu.append(Gtk.SeparatorMenuItem())
-        self._menu_item(help_menu, "Acerca de AS2K Emulator", self._show_about)
+        self._menu_item(help_menu, "Acerca de AS3K Emulator", self._show_about)
 
         return bar
 
@@ -355,7 +355,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
             self.unfullscreen()
 
     def _update_header(self) -> None:
-        prefix = "AS2K Emulator"
+        prefix = "AS3K Emulator"
         if self.workbench:
             prefix += f" [WORKBENCH] — {self.payload_name}"
         states = (
@@ -587,7 +587,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
         return result
 
     def _save_screenshot(self, *_args) -> None:
-        path = self._save_dialog("Guardar captura de pantalla", "as2k-screen.png")
+        path = self._save_dialog("Guardar captura de pantalla", "as3k-screen.png")
         if not path:
             return
         if path.suffix.lower() != ".png":
@@ -614,7 +614,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
             self._error("FFmpeg no está disponible", "Instale FFmpeg para grabar MP4/H.264.")
             return
 
-        fd, tmp_name = tempfile.mkstemp(prefix="as2k-record-", suffix=".mp4")
+        fd, tmp_name = tempfile.mkstemp(prefix="as3k-record-", suffix=".mp4")
         os.close(fd)
         self.video_tmp = Path(tmp_name)
         command = [
@@ -693,7 +693,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
             return
         if not self._finalize_recording() or not self.video_tmp:
             return
-        path = self._save_dialog("Guardar video", "as2k-lcd.mp4")
+        path = self._save_dialog("Guardar video", "as3k-lcd.mp4")
         if not path:
             self.video_tmp.unlink(missing_ok=True)
             self.video_tmp = None
@@ -724,7 +724,7 @@ class AS2KWindow(Gtk.ApplicationWindow):
         if path.suffix.lower() != ".pdf":
             path = path.with_suffix(".pdf")
 
-        helper = Path(__file__).with_name("as2k_pcl_to_pdf.py")
+        helper = Path(__file__).with_name("as3k_pcl_to_pdf.py")
         try:
             result = subprocess.run(
                 [sys.executable, str(helper), str(raw_path), str(path)],
@@ -764,48 +764,9 @@ class AS2KWindow(Gtk.ApplicationWindow):
         )
         dialog = Gtk.MessageDialog(
             transient_for=self, modal=True, message_type=Gtk.MessageType.INFO,
-            buttons=Gtk.ButtonsType.OK, text="Rutas de AS2K Emulator"
+            buttons=Gtk.ButtonsType.OK, text="Rutas de AS3K Emulator"
         )
         dialog.format_secondary_text(message)
-        dialog.run()
-        dialog.destroy()
-
-    def _show_shortcuts(self, *_args) -> None:
-        shortcuts_path = Path(__file__).with_name("alphasmart_2000_shortcuts.txt")
-        try:
-            text = shortcuts_path.read_text(encoding="utf-8")
-        except OSError as exc:
-            self._error("No se pudo abrir la ayuda de atajos", str(exc))
-            return
-
-        window = Gtk.Window(title="AS2K Emulator — Atajos de teclado")
-        window.set_transient_for(self)
-        window.set_default_size(720, 560)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        box.set_border_width(10)
-        window.add(box)
-
-        scroller = Gtk.ScrolledWindow()
-        scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        view = Gtk.TextView()
-        view.set_editable(False)
-        view.set_cursor_visible(False)
-        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        view.set_monospace(True)
-        view.get_buffer().set_text(text)
-        scroller.add(view)
-        box.pack_start(scroller, True, True, 0)
-
-        close = Gtk.Button(label="Cerrar")
-        close.connect("clicked", lambda *_: window.destroy())
-        box.pack_start(close, False, False, 0)
-        window.show_all()
-
-    def _show_about(self, *_args) -> None:
-        dialog = Gtk.AboutDialog(transient_for=self, modal=True)
-        dialog.set_program_name("AS2K Emulator")
-        dialog.set_version("R1 UI scaffold")
-        dialog.set_comments("Frontend estable para AlphaSmart 2000; motor de emulación derivado de MAME.")
         dialog.run()
         dialog.destroy()
 
@@ -842,24 +803,3 @@ class AS2KWindow(Gtk.ApplicationWindow):
             self.video_tmp.unlink(missing_ok=True)
             self.video_tmp = None
         return False
-
-
-class AS2KApplication(Gtk.Application):
-    def __init__(self) -> None:
-        super().__init__(application_id="com.customretrostuff.as2k")
-
-    def do_activate(self) -> None:
-        window = self.props.active_window
-        if not window:
-            window = AS2KWindow(self)
-        window.show_all()
-        window.present()
-
-
-def main(argv=None) -> int:
-    app = AS2KApplication()
-    return app.run(argv or sys.argv)
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

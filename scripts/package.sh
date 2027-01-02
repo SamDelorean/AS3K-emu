@@ -15,7 +15,7 @@ for s in as3k-stable as3k-diag as3k-ui as3k-rom-builder as3k-applet-test as3k_pr
     install -m 0755 "$REPO/scripts/$s" "$OUT/as3k/scripts/$s"
 done
 install -m 0755 "$REPO/scripts/install.sh" "$OUT/install.sh"
-install -m 0644 "$REPO/LICENSE" "$REPO/docs/INSTALL.md" "$OUT/"
+install -m 0644 "$REPO/LICENSE" "$REPO/docs/mame-license.txt" "$REPO/docs/INSTALL.md" "$OUT/"
 cd "$3"
 tar --owner=0 --group=0 -czf "$NAME.tar.gz" "$NAME"
 sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"

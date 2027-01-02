@@ -124,7 +124,7 @@ protected:
 	bool m_host_clock_drive = false, m_host_data_drive = false;
 	u16 m_host_frame = 0;
 	u8 m_host_frame_bits = 0;
-	// AS2K-proven Set-2 text sink adapted to original AS3K PS/2 pins.
+	// PS/2 Set-2 text sink on the PC keyboard pins.
 	// Output lives in the current MAME NVRAM directory (not private ROMs).
 	void send_sink_begin();
 	void send_sink_byte(u8 data);
@@ -388,7 +388,7 @@ void alphasmart3k_state::machine_reset()
 
 // SystemModule + PS2Assembly: PB4/PB5 drive inverting open-collector
 // transistors; PB3/PB6 read the physical clock/data lines.  Sample on the
-// falling external clock (rising transistor control), as in AS2K's proven
+// falling external clock (rising transistor control), as in the proven
 // pc_clock_rising receiver, retaining its complete 11-bit frame validation.
 void alphasmart3k_state::send_sink_begin()
 {

@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
-"""Meaningful format/integrity tests using the owner's local compiled fixtures.
+"""Tests of the ROM builder.
 
-Run from the canonical tree: python3 -m unittest tools.as3k_rom_tools.test_backend -v
-No proprietary bytes are included in this test module or exported.
+They need your own files, which are not part of this repository:
+AS3K_TEST_BASE     os3k_min_writer.bin
+AS3K_TEST_APPLETS  folder with the original .OS3KApp files
+
+Run from the repository root: python3 -m unittest tests.test_backend -v
 """
 from dataclasses import replace
 from pathlib import Path
@@ -11,16 +14,16 @@ import os
 import struct
 import tempfile
 import unittest
-from . import backend as b
+from src.frontend import backend as b
 
 
+@unittest.skipUnless({"AS3K_TEST_BASE", "AS3K_TEST_APPLETS"} <= os.environ.keys(),
+                     "set AS3K_TEST_BASE and AS3K_TEST_APPLETS to your own files")
 class NativeRecipes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.base_path=Path(os.environ.get("AS3K_TEST_BASE",
-            b.ROOT.parent/"private/roms/as3k/mame_sets/asma3ksw/os3k_min_writer.bin"))
-        cls.catalog=Path(os.environ.get("AS3K_TEST_APPLETS",
-            "SmartApplets3000"))
+        cls.base_path=Path(os.environ["AS3K_TEST_BASE"])
+        cls.catalog=Path(os.environ["AS3K_TEST_APPLETS"])
         cls.base=b.Base.read(cls.base_path)
         cls.writer=cls.base.applets[0]
         cls.calc=b.Applet.read(cls.catalog/"Calculator.OS3KApp")
